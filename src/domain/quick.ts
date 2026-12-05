@@ -1,7 +1,7 @@
 // Quick estimate by total area: theoretical count = area / average opening area,
 // modeled count with explicit rounding policy. Requested area is never silently
 // replaced by the modeled area.
-import { D, Decimal, qty } from './money';
+import { D, Decimal, decOrNull, qty } from './money';
 import type { CountRounding, QuickAreaInput } from './types';
 
 export interface QuickLineShare {
@@ -27,8 +27,9 @@ function roundCount(x: Decimal, r: CountRounding): number {
 }
 
 export function quickCounts(q: QuickAreaInput, lines: QuickLineShare[]): QuickCountsResult {
-  const area = D(q.requestedAreaM2);
-  const shares = lines.length <= 1 ? [D(100)] : lines.map((l) => D(l.sharePct ?? '0'));
+  // An empty/invalid area is reported by validateProject (blocking); count it as zero here.
+  const area = decOrNull(q.requestedAreaM2) ?? D(0);
+  const shares = lines.length <= 1 ? [D(100)] : lines.map((l) => decOrNull(l.sharePct) ?? D(0));
   const shareSum = shares.reduce((a, b) => a.plus(b), D(0));
   let error: string | null = null;
   if (!shareSum.eq(100)) error = 'mix_must_sum_100';

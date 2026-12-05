@@ -467,7 +467,8 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
   const taxPct = decOrNull(s.taxPct);
   const complete = materialsComplete && !diags.some((d) => d.severity === 'blocking');
   const tax = taxPct ? money(knownSelling.times(taxPct).div(100)) : ZERO;
-  const denom = quick ? D(project.quick!.requestedAreaM2) : modeledArea;
+  const reqArea = quick ? decOrNull(project.quick!.requestedAreaM2 || null) : null;
+  const denom = reqArea && reqArea.gt(0) ? reqArea : modeledArea;
 
   // ---------------------------------------------------------- assumptions from settings
   assumptions.push({ name: 'glassWastePct', labelAr: 'نسبة هالك الزجاج', value: s.glassWastePct, unit: '%', source: 'ESTIMATE_ASSUMPTION', evidence: null, scope: 'project' });
@@ -517,11 +518,11 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
     projectId: project.id,
     mode: project.mode,
     gate,
-    requestedAreaM2: quick ? project.quick!.requestedAreaM2 : null,
+    requestedAreaM2: reqArea ? reqArea.toFixed() : null,
     modeledAreaM2: qty(modeledArea).toFixed(),
     theoreticalCount: quick ? quick.theoreticalCount : null,
     modeledCount,
-    areaVarianceM2: quick ? qty(modeledArea.minus(D(project.quick!.requestedAreaM2))).toFixed() : null,
+    areaVarianceM2: reqArea ? qty(modeledArea.minus(reqArea)).toFixed() : null,
     openings,
     lines: outLines,
     cutPlans,

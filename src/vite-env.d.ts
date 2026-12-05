@@ -9,3 +9,8 @@ declare module 'sql.js/dist/sql-wasm-inline.js' {
   const init: typeof initSqlJs;
   export default init;
 }
+
+declare module '*.png' {
+  const url: string;
+  export default url;
+}

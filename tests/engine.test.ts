@@ -278,3 +278,21 @@ describe('engine end-to-end (synthetic TEST ONLY data)', () => {
     expect(D(frame.discount!).eq(D(frame.grossCost!).times(0.1).toDecimalPlaces(2))).toBe(true);
   });
 });
+
+describe('robustness of incomplete input', () => {
+  it('an empty quick-area project is BLOCKED with a diagnostic, never an exception', async () => {
+    const { WinxDb } = await import('../src/data/db');
+    const { MemoryAdapter } = await import('../src/data/storage');
+    const { seedDatabase } = await import('../src/data/seed');
+    const { newProject, estimateProject, newLine } = await import('../src/services/estimates');
+    const db = await WinxDb.open(new MemoryAdapter());
+    seedDatabase(db);
+    const p = newProject(db, { name: 'x', mode: 'QUICK_AREA', quick: { requestedAreaM2: '', averageWidthMm: 1500, averageHeightMm: 2000, rounding: 'CEILING' } });
+    const r = estimateProject(db, p);
+    expect(r.gate).toBe('BLOCKED');
+    expect(r.diagnostics.some((d) => d.code === 'invalid_requested_area')).toBe(true);
+    expect(r.requestedAreaM2).toBeNull();
+    const two = { ...p, lines: [newLine(p, { sharePct: '' } as never), newLine(p, { sharePct: '50' } as never)] };
+    expect(estimateProject(db, two).gate).toBe('BLOCKED');
+  });
+});
