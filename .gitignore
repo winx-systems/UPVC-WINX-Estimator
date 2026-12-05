@@ -1,0 +1,31 @@
+# Dependencies & builds
+node_modules/
+dist/
+dist-beta/
+dist-electron/
+release/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Local/private data — never commit databases, backups or customer projects
+*.sqlite
+*.sqlite3
+*.db
+*.winxbackup
+*.winxproject
+/local-data/
+/backups/
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+npm-debug.log*
+test-results/
+playwright-report/

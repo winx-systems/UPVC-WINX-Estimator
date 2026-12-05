@@ -1,0 +1,52 @@
+{
+  "name": "winx-estimator-pro",
+  "productName": "WINX Estimator Pro",
+  "version": "0.1.0",
+  "description": "WINX Estimator Pro — UPVC windows & doors estimating, catalog and manufacturing management (Arabic-first)",
+  "author": "WINX",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:web && npm run build:beta && npm run build:electron",
+    "build:web": "vite build --mode desktop",
+    "build:beta": "vite build --mode beta",
+    "build:electron": "node scripts/build-electron.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node scripts/smoke-beta.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis portable --x64 --publish never",
+    "start:desktop": "npm run build && electron ."
+  },
+  "dependencies": {
+    "@fontsource/cairo": "^5.3.0",
+    "@tesseract.js-data/ara": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "decimal.js": "^10.6.0",
+    "exceljs": "^4.4.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sql.js": "^1.17.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/sql.js": "^1.16.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "png-to-ico": "^3.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}
