@@ -1,6 +1,8 @@
 // Spreadsheet exports (catalog, estimate BOM, cut lists). Cells are written as values,
 // never formulas; CSV cells are escaped against formula injection.
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
+
+const loadExcel = async () => ((await import('exceljs')) as unknown as { default: typeof ExcelJS }).default;
 import { csvCell } from '../importer/spreadsheet';
 import type { CatalogRow } from './catalog';
 import type { WinxDb } from '../data/db';
@@ -27,7 +29,7 @@ function styleHeader(ws: ExcelJS.Worksheet) {
 }
 
 export async function exportCatalogXlsx(_db: WinxDb, rows: CatalogRow[]): Promise<Uint8Array> {
-  const wb = new ExcelJS.Workbook();
+  const wb = new (await loadExcel()).Workbook();
   wb.creator = 'WINX Estimator Pro';
   const ws = wb.addWorksheet('Catalog');
   ws.addRow(CATALOG_HEAD);
@@ -38,7 +40,7 @@ export async function exportCatalogXlsx(_db: WinxDb, rows: CatalogRow[]): Promis
 }
 
 export async function exportEstimateXlsx(projectName: string, r: EstimateResult): Promise<Uint8Array> {
-  const wb = new ExcelJS.Workbook();
+  const wb = new (await loadExcel()).Workbook();
   wb.creator = 'WINX Estimator Pro';
   const s = wb.addWorksheet('ملخص');
   s.addRow(['المشروع', projectName]);
