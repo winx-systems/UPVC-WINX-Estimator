@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Typecheck, unit tests, HTML beta + desktop smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build HTML beta and desktop bundles
+        run: npm run build
+      - name: Install Playwright (test tool only, not a project dependency)
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Beta smoke test (opens dist-beta/index.html from file://)
+        run: node scripts/smoke-beta.mjs
+      - name: Desktop smoke test (Electron, offline OCR)
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 -c "
+          from PIL import Image, ImageDraw, ImageFont
+          f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 34)
+          im = Image.new('RGB', (1400, 420), 'white'); d = ImageDraw.Draw(im)
+          rows = [('No','Code','Item','Price/bar','Price/m'),('1','KL610','Frame','678.03','113.01'),('2','KL619','Bead','196.39','32.73'),('3','KL310','Panel','629.75','104.96')]
+          for i, r in enumerate(rows):
+              for x, t in zip([1300,1150,800,450,150], r): d.text((x, 40 + i * 90), t, fill='black', font=f)
+          im.save('ocr-sample.png')"
+          xvfb-run -a node scripts/smoke-desktop.mjs ocr-sample.png
+      - name: Upload HTML beta
+        uses: actions/upload-artifact@v4
+        with:
+          name: winx-estimator-beta-html
+          path: dist-beta/index.html
+          retention-days: 30

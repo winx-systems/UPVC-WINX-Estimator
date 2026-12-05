@@ -20,7 +20,8 @@
     "test:e2e": "node scripts/smoke-beta.mjs",
     "icons": "node scripts/make-icons.mjs",
     "dist:win": "npm run build && electron-builder --win nsis portable --x64 --publish never",
-    "start:desktop": "npm run build && electron ."
+    "start:desktop": "npm run build && electron .",
+    "test:desktop": "node scripts/smoke-desktop.mjs"
   },
   "dependencies": {
     "@fontsource/cairo": "^5.3.0",
@@ -48,5 +49,58 @@
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.winx.estimatorpro",
+    "productName": "WINX Estimator Pro",
+    "copyright": "© WINX",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.png",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "WINX-Estimator-Pro-${version}-${arch}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "WINX Estimator Pro",
+      "menuCategory": "WINX",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "artifactName": "WINX-Estimator-Pro-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "WINX-Estimator-Pro-Portable-${version}.${ext}"
+    }
   }
 }

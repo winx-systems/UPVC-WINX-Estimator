@@ -23,7 +23,8 @@ async function boot(): Promise<WinxDb> {
   });
   // Back up once whenever the application version changes (desktop updates, new beta file).
   const lastVersion = db.metaGet('appVersion');
-  if (lastVersion && lastVersion !== __WINX_VERSION__) await createBackup(db, 'auto:before-update', db.appSettings?.autoBackupKeep ?? 20);
+  // (The desktop app copies the database file itself before starting a new version.)
+  if (__WINX_TARGET__ !== 'desktop' && lastVersion && lastVersion !== __WINX_VERSION__) await createBackup(db, 'auto:before-update', db.appSettings?.autoBackupKeep ?? 20);
   seedDatabase(db);
   if (lastVersion !== __WINX_VERSION__) db.metaSet('appVersion', __WINX_VERSION__);
   await db.flush();
