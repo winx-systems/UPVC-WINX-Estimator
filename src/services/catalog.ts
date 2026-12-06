@@ -1,7 +1,7 @@
 // Owner-facing catalog operations: brands, systems, materials, prices (versioned),
 // bulk price updates with preview, spreadsheet paste and brand readiness.
 import { D, money } from '../domain/money';
-import { effectivePrice, hasPendingPrice } from '../domain/catalog';
+import { effectivePrice, hasPendingPrice, type RoleMapping } from '../domain/catalog';
 import { normalizeCode, matchKey } from '../domain/text';
 import type { Brand, Material, PriceRecord, ProfileSystem, Recipe, SourceKind, Supplier, Unit } from '../domain/types';
 import { newId, type WinxDb } from '../data/db';
@@ -351,4 +351,32 @@ function diffObj(a: object, b: object, side: 'before' | 'after'): Record<string,
   const B = b as Record<string, unknown>;
   for (const k of Object.keys(B)) if (k !== 'version' && k !== 'updatedAt' && JSON.stringify(A[k]) !== JSON.stringify(B[k])) out[k] = side === 'before' ? A[k] : B[k];
   return out;
+}
+
+// ------------------------------------------------------------------ role → item links
+
+/**
+ * The owner's explicit choice of which catalog item fills a recipe role in a system
+ * (optionally per colour). Resolves "ambiguous" and "missing" items without guessing.
+ * Passing materialId = null removes the link.
+ */
+export function setRoleMapping(db: WinxDb, input: { systemId: string; role: string; colorGroup: string | null; materialId: string | null }): RoleMapping | null {
+  if (!db.systems.get(input.systemId)) throw new Error('not_found');
+  if (input.materialId && !db.materials.get(input.materialId)) throw new Error('not_found');
+  const existing = db.roleMappings.list({ system_id: input.systemId }).filter((m) => m.role === input.role && m.colorGroup === input.colorGroup);
+  let saved: RoleMapping | null = null;
+  db.tx(() => {
+    for (const e of existing) db.roleMappings.delete(e.id);
+    if (input.materialId) {
+      saved = { id: existing[0]?.id ?? newId('map'), systemId: input.systemId, role: input.role, colorGroup: input.colorGroup, materialId: input.materialId };
+      db.roleMappings.put(saved);
+    }
+    db.logAudit({ entity: 'role_mapping', entityId: input.systemId, action: input.materialId ? 'update' : 'delete', summary: `${input.role} → ${input.materialId ?? '—'}` });
+  });
+  return saved;
+}
+
+export function roleMappingFor(db: WinxDb, systemId: string, role: string, colorGroup: string | null): RoleMapping | null {
+  const maps = db.roleMappings.list({ system_id: systemId }).filter((m) => m.role === role);
+  return maps.find((m) => m.colorGroup === colorGroup) ?? null;
 }

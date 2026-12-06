@@ -331,12 +331,12 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
         base.purchaseQty = base.purchaseUnit === 'bar' ? base.purchaseQty : kg.toFixed();
         base.basis = `${kg.toFixed()} كجم (${qty(purchaseM).toFixed()} م × ${m.kgPerM} كجم/م) × ${price.price}`;
       } else if (price.unit !== 'bar') {
-        fail('missing_data', 'unit_mismatch', { expected: 'bar/m/kg', got: price.unit });
+        fail('missing_data', 'unit_mismatch', { need: 'bar/m/kg', price: price.unit });
         continue;
       }
     } else if (need.kind === 'glass') {
       if (price.unit !== 'm2') {
-        fail('missing_data', 'unit_mismatch', { expected: 'm2', got: price.unit });
+        fail('missing_data', 'unit_mismatch', { need: 'm2', price: price.unit });
         continue;
       }
       const purchase = qty(need.areaM2.times(D(1).plus(glassWaste)));
@@ -368,7 +368,7 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
         gross = P.times(a);
         base.basis = `${a.toFixed()} م² × ${price.price}`;
       } else {
-        fail('missing_data', 'unit_mismatch', { expected: 'roll/m2', got: price.unit });
+        fail('missing_data', 'unit_mismatch', { need: 'roll/m2', price: price.unit });
         continue;
       }
     } else {
@@ -382,21 +382,21 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
           continue;
         }
         if (u !== 'piece') {
-          fail('missing_data', 'unit_mismatch', { expected: 'piece', got: u });
+          fail('missing_data', 'unit_mismatch', { need: u, price: 'pack' });
           continue;
         }
         purchase = q.div(m.packSize).ceil();
         base.basis = `${purchase.toFixed()} عبوة (${m.packSize}) لاحتياج ${qty(q).toFixed()} قطعة × ${price.price}`;
       } else if (price.unit === 'piece' || price.unit === 'set') {
         if (u !== 'piece' && u !== 'set') {
-          fail('missing_data', 'unit_mismatch', { expected: price.unit, got: u });
+          fail('missing_data', 'unit_mismatch', { need: u, price: price.unit });
           continue;
         }
         purchase = q.ceil();
         base.basis = `${purchase.toFixed()} × ${price.price}`;
       } else if (price.unit === 'm' || price.unit === 'kg' || price.unit === 'm2') {
         if (u !== price.unit) {
-          fail('missing_data', 'unit_mismatch', { expected: price.unit, got: u });
+          fail('missing_data', 'unit_mismatch', { need: u, price: price.unit });
           continue;
         }
         purchase = qty(q);
@@ -405,7 +405,7 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
         purchase = q.times(1000).div(m.rollLengthMm).ceil();
         base.basis = `${purchase.toFixed()} لفة × ${price.price}`;
       } else {
-        fail('missing_data', 'unit_mismatch', { expected: u, got: price.unit });
+        fail('missing_data', 'unit_mismatch', { need: u, price: price.unit });
         continue;
       }
       base.purchaseQty = purchase.toFixed();

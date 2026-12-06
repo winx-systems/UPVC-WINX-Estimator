@@ -2,6 +2,18 @@
 
 All notable changes. Versions follow semantic versioning.
 
+## [Unreleased]
+
+### Added
+- **Item links (ربط المكونات بالأصناف):** when several catalog items match a recipe component (e.g. two screw
+  sizes, eight lock lengths) or none is linked, the owner chooses the item, directly from the bill of materials or
+  from the new section in the recipe editor. The choice is saved per system (and colour) and reused by every estimate.
+
+### Fixed
+- Estimate diagnostics for missing/ambiguous items, prices, units, roll sizes, kg/m and cutting settings were shown
+  as raw codes; they now read as clear Arabic/English sentences that say what to fix and where.
+- Unit-mismatch messages now name the item's price unit and the unit the recipe counts in.
+
 ## [0.1.0] — 2026-12-05 — first beta
 
 ### Added

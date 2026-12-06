@@ -122,6 +122,21 @@ const DIAG: Record<string, L> = {
   negative_margin: { ar: 'نسبة الربح سالبة.', en: 'Negative margin.' },
   business_rate_not_set: { ar: 'قيمة غير محددة في إعدادات التكلفة: {rate} — لم تُحسب (اعتبرت صفراً).', en: 'Cost setting not set: {rate} (counted as zero).' },
   brand_placeholder: { ar: 'العلامة التجارية بدون بيانات بعد.', en: 'Brand has no data yet.' },
+  mix_must_sum_100: { ar: 'مجموع نسب أنواع الفتحات يجب أن يساوي 100%.', en: 'Opening-type shares must sum to 100%.' },
+  material_ambiguous: { ar: '«{item}»: يوجد أكثر من صنف مطابق في الكتالوج — اختر الصنف المستخدم من «حصر الخامات» (زر اختيار الصنف).', en: '"{item}": several catalog items match — choose one in the bill of materials.' },
+  material_missing: { ar: '«{item}»: لا يوجد صنف مربوط به في الكتالوج — اختر الصنف من «حصر الخامات» أو أضفه في الأصناف والأسعار.', en: '"{item}": no catalog item linked — choose one in the bill of materials or add it to the catalog.' },
+  price_missing: { ar: '«{item}»: الصنف بدون سعر معتمد.', en: '"{item}": item has no approved price.' },
+  price_pending_review: { ar: '«{item}»: سعر الصنف ما زال في انتظار المراجعة والاعتماد.', en: '"{item}": price is still pending review.' },
+  price_unit_unconfirmed: { ar: '«{item}»: وحدة السعر غير مؤكدة — حددها في الأصناف والأسعار.', en: '"{item}": price unit unconfirmed.' },
+  missing_stock_length: { ar: '«{item}»: طول العود غير معروف — أدخله في بيانات الصنف.', en: '"{item}": bar length unknown.' },
+  missing_cutting_settings: { ar: '«{item}»: لا يمكن حساب عدد العيدان — أدخل سمك سلاح المنشار وتشذيب طرف العود في «التكاليف والربح».', en: '"{item}": set saw kerf and end trim in Costs to compute bars.' },
+  piece_longer_than_stock: { ar: '«{item}»: قطعة طولها {length} مم أطول من العود ({stock} مم).', en: '"{item}": a {length} mm piece is longer than the {stock} mm bar.' },
+  missing_kg_per_m: { ar: '«{item}»: السعر بالكيلو لكن وزن المتر (كجم/م) غير معروف — أدخله في بيانات الصنف.', en: '"{item}": priced per kg but kg/m is unknown.' },
+  unit_mismatch: { ar: '«{item}»: الصنف مسعّر بوحدة «{price}» بينما الوصفة تحسب الكمية بوحدة «{need}» — صحح وحدة سعر الصنف أو اختر صنفاً آخر.', en: '"{item}": priced per {price} but the recipe counts it in {need} — fix the item unit or choose another item.' },
+  missing_roll_size: { ar: '«{item}»: مقاس لفة السلك (العرض والطول) غير معروف.', en: '"{item}": mesh roll size unknown.' },
+  mesh_cut_exceeds_roll: { ar: '«{item}»: قطعة سلك عرضها {width} مم أعرض من اللفة ({roll} مم).', en: '"{item}": a {width} mm mesh piece is wider than the {roll} mm roll.' },
+  missing_pack_size: { ar: '«{item}»: عدد القطع في العبوة غير معروف.', en: '"{item}": pack size unknown.' },
+  cost_not_computable: { ar: '«{item}»: لا يمكن حساب التكلفة بالبيانات الحالية.', en: '"{item}": cost cannot be computed.' },
 };
 export function diagText(code: string, params: Record<string, unknown> | undefined, lang: Lang): string {
   const d = DIAG[code];
@@ -164,5 +179,6 @@ export const COST_FIELD: Record<string, L> = {
 export function diagTextFull(code: string, params: Record<string, unknown> | undefined, lang: Lang): string {
   const p = { ...(params ?? {}) };
   if (typeof p.rate === 'string' && COST_FIELD[p.rate]) p.rate = COST_FIELD[p.rate][lang];
+  for (const k of ['price', 'need'] as const) if (typeof p[k] === 'string') p[k] = (p[k] as string).split('/').map((u) => unitLabel(u, lang)).join(' / ');
   return diagText(code, p, lang);
 }

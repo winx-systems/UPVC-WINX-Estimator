@@ -7,6 +7,8 @@ import { exprToText, parseExpr } from '../../domain/exprParse';
 import { ROLES, roleLabel } from '../../domain/roles';
 import { instantiateTemplate, templateForFamily } from '../../domain/recipeTemplates';
 import { newId } from '../../data/db';
+import { resolveRole } from '../../domain/catalog';
+import { RoleItemPicker } from '../RoleItemPicker';
 import { Decimal } from '../../domain/money';
 import { FAMILY, SOURCE, TECH } from '../labels';
 import type { ComponentKind, Expr, Recipe, RecipeComponent, RecipeParam, SourceKind, TechStatus } from '../../domain/types';
@@ -349,6 +351,7 @@ function RecipeEditor({ r }: { r: Recipe }) {
           </table>
         </div>
       </div>
+      {r.systemId && <RoleLinks r={r} systemId={r.systemId} />}
       <RecipeTester r={r} />
     </div>
   );
@@ -456,3 +459,86 @@ function RecipeTester({ r }: { r: Recipe }) {
   );
 }
 
+
+/** Which catalog item fills each component of this system. Automatic when exactly one item matches. */
+function RoleLinks({ r, systemId }: { r: Recipe; systemId: string }) {
+  const { db, rev, t, lang } = useApp();
+  const cat = useMemo(() => db.catalogSnapshot(), [db, rev]);
+  const roles = [...new Map(r.components.filter((c) => c.role && c.kind !== 'glass').map((c) => [c.role, c])).values()];
+  return (
+    <div className="card">
+      <h2>{t('ربط المكونات بأصناف الكتالوج', 'Link components to catalog items')}</h2>
+      <p className="small muted">{t('لكل مكوّن يحدد البرنامج الصنف تلقائياً إذا وُجد صنف واحد مطابق. إذا وُجد أكثر من صنف أو لا يوجد، اختر الصنف المستخدم فعلاً — يُحفظ لهذا النظام ويُستخدم في كل المقايسات.', 'One matching item is used automatically. When several or none match, choose the item actually used; it is saved for this system.')}</p>
+      <div className="table-wrap" style={{ maxHeight: 'none' }}>
+        <table className="t">
+          <thead>
+            <tr>
+              <th>{t('المكوّن', 'Component')}</th>
+              <th>{t('الحالة', 'Status')}</th>
+              <th>{t('الصنف المستخدم', 'Item used')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {roles.map((c) => {
+              const res = resolveRole(cat, c.role, systemId, null);
+              // Profiles exist once per colour: report the per-colour resolution when there is no colour-free item.
+              const perColor = res.kind === 'missing' ? cat.colors.map((col) => resolveRole(cat, c.role, systemId, col.id)) : [];
+              if (perColor.some((x) => x.kind === 'ambiguous'))
+                return (
+                  <tr key={c.role}>
+                    <td>
+                      {roleLabel(c.role, lang)}
+                      <div className="small muted">{c.labelAr}</div>
+                    </td>
+                    <td>
+                      <Badge tone="warn">{t('أكثر من صنف لنفس اللون — اختر', 'Several items per colour — choose')}</Badge>
+                    </td>
+                    <td>
+                      <RoleItemPicker role={c.role} colorGroup={null} systemIds={[systemId]} />
+                    </td>
+                  </tr>
+                );
+              if (perColor.some((x) => x.kind === 'ok'))
+                return (
+                  <tr key={c.role}>
+                    <td>
+                      {roleLabel(c.role, lang)}
+                      <div className="small muted">{c.labelAr}</div>
+                    </td>
+                    <td>
+                      <Badge tone="ok">{t(`يُختار حسب لون الفتحة (${perColor.filter((x) => x.kind === 'ok').length} لون)`, `Picked by opening colour (${perColor.filter((x) => x.kind === 'ok').length} colours)`)}</Badge>
+                    </td>
+                    <td className="small muted">—</td>
+                  </tr>
+                );
+              return (
+                <tr key={c.role}>
+                  <td>
+                    {roleLabel(c.role, lang)}
+                    <div className="small muted">{c.labelAr}</div>
+                  </td>
+                  <td>
+                    {res.kind === 'ok' ? (
+                      <Badge tone="ok">
+                        {t('مربوط', 'Linked')}: {res.material.code ? `${res.material.code} — ` : ''}
+                        {res.material.nameAr}
+                      </Badge>
+                    ) : res.kind === 'ambiguous' ? (
+                      <Badge tone="warn">{t(`${res.candidates.length} أصناف مطابقة — اختر واحداً`, `${res.candidates.length} matches — choose one`)}</Badge>
+                    ) : (
+                      <Badge tone="err">{t('لا يوجد صنف', 'No item')}</Badge>
+                    )}
+                  </td>
+                  <td>
+                    <RoleItemPicker role={c.role} colorGroup={null} systemIds={[systemId]} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="small muted">{t('ملاحظة: القطاعات الملونة تُختار تلقائياً حسب لون الفتحة. الزجاج يُختار من تفاصيل كل فتحة.', 'Coloured profiles are picked by the opening colour; glass is chosen per opening.')}</p>
+    </div>
+  );
+}
