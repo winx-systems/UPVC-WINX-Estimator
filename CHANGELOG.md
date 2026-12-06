@@ -5,6 +5,16 @@ All notable changes. Versions follow semantic versioning.
 ## [Unreleased]
 
 ### Added
+- **Quick setup for sales (تجهيز سريع):** one owner action in Settings (also offered on the home page and on an
+  incomplete result) that previews and applies approximate values so a sales user only enters the area and the
+  system: saw kerf and end trim, steel weight per metre, mesh roll sizes, piece length for the screen spline,
+  suggested recipe values, default items for components with several candidates, the default glass type and the
+  owner's glass price. Only gaps are filled; every approximation is listed under Assumptions and the estimate stays
+  PROVISIONAL. With the KOMPEN, KRAFT and accessories lists, sliding and casement estimates for both brands are
+  complete after the setup.
+- New estimates from the home page start with one opening type once the quick setup has been applied.
+- An opening with no glass item chosen uses the glass item linked to (or the only item tagged with) that role.
+- Items priced per piece that a recipe counts in metres are costed by their piece length.
 - **Item links (ربط المكونات بالأصناف):** when several catalog items match a recipe component (e.g. two screw
   sizes, eight lock lengths) or none is linked, the owner chooses the item, directly from the bill of materials or
   from the new section in the recipe editor. The choice is saved per system (and colour) and reused by every estimate.

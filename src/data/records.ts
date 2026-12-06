@@ -1,6 +1,6 @@
 // Persistence-level records that are not part of the pure estimating domain.
 import type { Candidate } from '../importer/interpret';
-import type { CostSettings, EstimateGate, EstimateResult, Id, Project, SourceKind, Unit } from '../domain/types';
+import type { CostSettings, EstimateGate, EstimateResult, GlazingSpec, Id, Project, ScreenSpec, SourceKind, Unit } from '../domain/types';
 
 export type ImportBatchStatus = 'STAGED' | 'APPROVED' | 'PARTIAL' | 'DISCARDED';
 
@@ -114,4 +114,8 @@ export interface AppSettings {
   defaultSourceKind: SourceKind;
   onboardingDone: boolean;
   autoBackupKeep: number;
+  /** Defaults for a new opening (set by the quick setup). */
+  lineDefaults?: { glazing: GlazingSpec; screen: ScreenSpec; glassLeaves: number; screenLeaves: number };
+  /** When the owner last applied the quick setup (approximate values for fast quoting). */
+  quickSetupAppliedAt?: string | null;
 }

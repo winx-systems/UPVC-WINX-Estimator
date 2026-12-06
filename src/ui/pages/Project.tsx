@@ -4,7 +4,8 @@ import { TopBar } from '../Shell';
 import { Badge, Combo, Field, GateBadge, Money, NumInput, Select, Tabs, TextInput, saveBytes } from '../components';
 import { OpeningSvg } from '../OpeningSvg';
 import { RoleItemPicker } from '../RoleItemPicker';
-import { createQuote, estimateProject, newLine, saveEstimate, saveProject } from '../../services/estimates';
+import { QuickSetupDialog } from '../QuickSetup';
+import { createQuote, estimateProject, lineDefaultsFor, newLine, saveEstimate, saveProject } from '../../services/estimates';
 import { exportEstimateXlsx } from '../../services/exports';
 import { pickRecipe } from '../../domain/catalog';
 import { catLabel, diagTextFull, FAMILY, GATE, LINE_STATUS, SOURCE, unitLabel } from '../labels';
@@ -109,7 +110,7 @@ function OpeningsTab({ p, update }: { p: Project; update: (x: Partial<Project>) 
   const setLine = (id: string, patch: Partial<OpeningLine>) => update({ lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
   const quick = p.mode === 'QUICK_AREA';
   const defSystem = p.lines[0]?.systemId ?? systems.find((s) => s.family === 'sliding')?.id ?? null;
-  const addLine = () => update({ lines: [...p.lines, newLine(p, { systemId: defSystem, ...(quick ? ({ sharePct: p.lines.length ? '0' : '100' } as never) : {}) })] });
+  const addLine = () => update({ lines: [...p.lines, newLine(p, { ...lineDefaultsFor(db), systemId: defSystem, ...(quick ? ({ sharePct: p.lines.length ? '0' : '100' } as never) : {}) })] });
   const shareSum = p.lines.reduce((a, l) => a + Number((l as OpeningLine & { sharePct?: string }).sharePct ?? 0), 0);
 
   return (
@@ -486,8 +487,9 @@ function RulesTab({ p, update }: { p: Project; update: (x: Partial<Project>) => 
 }
 
 function ResultsTab({ p, r, asOf, setAsOf }: { p: Project; r: EstimateResult; asOf: string; setAsOf: (s: string) => void }) {
-  const { t, lang, db, toast, go } = useApp();
+  const { t, lang, db, toast, go, settings } = useApp();
   const [view, setView] = useState<'bom' | 'cuts' | 'diag' | 'assump'>('bom');
+  const [quickOpen, setQuickOpen] = useState(false);
   const tot = r.totals;
   const g = GATE[r.gate];
   const diags = r.diagnostics;
@@ -505,6 +507,21 @@ function ResultsTab({ p, r, asOf, setAsOf }: { p: Project; r: EstimateResult; as
           {!r.productionAllowed && <Badge tone="warn">{t('ليست قائمة قص للإنتاج', 'Not a production cut list')}</Badge>}
         </div>
       </div>
+      {r.gate === 'INCOMPLETE' && (
+        <div className="alert info row">
+          <span className="grow">
+            {settings.quickSetupAppliedAt
+              ? t('ما زالت بعض البنود ناقصة — اختر الصنف من القائمة بجانب كل بند ناقص في حصر الخامات.', 'Some lines are still missing — choose the item next to each one in the bill of materials.')
+              : t('للتسعير المبدئي السريع بدون إدخال بيانات فنية: شغّل التجهيز السريع مرة واحدة.', 'For fast provisional pricing without technical data: run the quick setup once.')}
+          </span>
+          {!settings.quickSetupAppliedAt && (
+            <button className="btn primary sm" onClick={() => setQuickOpen(true)}>
+              ⚡ {t('تجهيز سريع', 'Quick setup')}
+            </button>
+          )}
+        </div>
+      )}
+      {quickOpen && <QuickSetupDialog onClose={() => setQuickOpen(false)} />}
       <div className="grid g4">
         <div className="kpi">
           <div className="l">{t('المساحة المحسوبة', 'Modeled area')}</div>

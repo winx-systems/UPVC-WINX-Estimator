@@ -317,6 +317,8 @@ export interface CostSettings {
   supplierDiscountPct: DecStr;
   taxPct: DecStr | null;
   otherCosts: { labelAr: string; amount: DecStr }[];
+  /** Quick setup: a recipe value left empty uses the template's suggested hint, recorded as ESTIMATE_ASSUMPTION. */
+  useSuggestedRecipeValues?: boolean;
 }
 
 export interface ParamOverride {

@@ -193,6 +193,14 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
     }
   }
 
+  // Item data the owner accepted as an approximation (quick setup) is listed as an assumption.
+  const noteAssumed = (m: Material, field: string, labelAr: string, unit: string) => {
+    const a = (m.attrs?.assumed as Record<string, { note?: string }> | undefined)?.[field];
+    if (!a) return;
+    const value = (m as unknown as Record<string, unknown>)[field];
+    assumptions.push({ name: field, labelAr: `${labelAr} — ${m.nameAr}`, value: String(value ?? '—'), unit, source: 'ESTIMATE_ASSUMPTION', evidence: a.note ?? null, scope: m.nameAr });
+  };
+
   // ---------------------------------------------------------- costing per group
   const outLines: EstimateLine[] = [];
   const cutPlans: CutPlan[] = [];
@@ -326,6 +334,7 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
           fail('missing_data', 'missing_kg_per_m');
           continue;
         }
+        noteAssumed(m, 'kgPerM', 'وزن المتر', 'kg/m');
         const kg = qty(purchaseM.times(kgm));
         gross = P.times(kg);
         base.purchaseQty = base.purchaseUnit === 'bar' ? base.purchaseQty : kg.toFixed();
@@ -351,6 +360,8 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
           fail('missing_data', 'missing_roll_size');
           continue;
         }
+        noteAssumed(m, 'rollWidthMm', 'عرض اللفة', 'mm');
+        noteAssumed(m, 'rollLengthMm', 'طول اللفة', 'mm');
         const pack = packRoll(need.rects, m.rollWidthMm, m.rollLengthMm, true);
         if (!pack.feasible) {
           fail('missing_data', 'mesh_cut_exceeds_roll', { width: pack.infeasible[0].widthMm, roll: m.rollWidthMm });
@@ -387,6 +398,11 @@ export function runEstimate(project: Project, cat: CatalogSnapshot, opt: Estimat
         }
         purchase = q.div(m.packSize).ceil();
         base.basis = `${purchase.toFixed()} عبوة (${m.packSize}) لاحتياج ${qty(q).toFixed()} قطعة × ${price.price}`;
+      } else if (price.unit === 'piece' && u === 'm' && m.stockLengthMm) {
+        // sold per piece of a known length (e.g. screen spline), needed in metres
+        purchase = q.times(1000).div(m.stockLengthMm).ceil();
+        noteAssumed(m, 'stockLengthMm', 'طول القطعة', 'mm');
+        base.basis = `${purchase.toFixed()} قطعة (${m.stockLengthMm} مم لكل قطعة) لاحتياج ${qty(q).toFixed()} م × ${price.price}`;
       } else if (price.unit === 'piece' || price.unit === 'set') {
         if (u !== 'piece' && u !== 'set') {
           fail('missing_data', 'unit_mismatch', { need: u, price: price.unit });
@@ -557,12 +573,17 @@ function dedupeAssumptions(a: AssumptionEntry[]): AssumptionEntry[] {
 function collectLine(project: Project, cat: CatalogSnapshot, line: OpeningLine, recipe: Recipe, groups: Map<string, Group>, diags: Diagnostic[], assumptions: AssumptionEntry[], iguAcc: { areaM2: Decimal }) {
   const overrides = project.paramOverrides[recipe.id] ?? {};
   const params = new Map<string, number | null>();
+  // With the owner's quick setup, a missing value falls back to the template's suggested hint,
+  // always recorded as an ESTIMATE_ASSUMPTION (the estimate can then be PROVISIONAL at best).
+  const autoSuggested = project.settings.useSuggestedRecipeValues === true;
   for (const prm of recipe.params) {
     const o = overrides[prm.name];
-    const val = o ? o.value : prm.value;
+    const auto = !o && prm.value == null && autoSuggested && prm.suggested != null;
+    const val = o ? o.value : auto ? prm.suggested : prm.value;
     params.set(prm.name, val);
-    const source = o ? o.source : prm.value != null ? prm.source ?? 'ESTIMATE_ASSUMPTION' : 'MISSING';
-    assumptions.push({ name: prm.name, labelAr: prm.labelAr, value: val == null ? '—' : String(val), unit: prm.unit, source, evidence: o ? o.note || null : prm.evidence, scope: recipe.nameAr });
+    const source = o ? o.source : auto ? 'ESTIMATE_ASSUMPTION' : prm.value != null ? prm.source ?? 'ESTIMATE_ASSUMPTION' : 'MISSING';
+    const evidence = o ? o.note || null : auto ? 'قيمة مقترحة تلقائياً (تجهيز سريع)' : prm.evidence;
+    assumptions.push({ name: prm.name, labelAr: prm.labelAr, value: val == null ? '—' : String(val), unit: prm.unit, source, evidence, scope: recipe.nameAr });
   }
   const layers = glassLayers(line);
   const vars: Scope = new Map([
@@ -725,8 +746,17 @@ function addComponent(cat: CatalogSnapshot, line: OpeningLine, c: RecipeComponen
     const area = unitArea.times(panes);
     const gl = line.glazing;
     const addGlass = (key: string, materialId: string | null, role: string, layerArea: Decimal, nPanes: number, label: string) => {
-      const mat = materialId ? cat.materials.find((m) => m.id === materialId && !m.archived) ?? null : null;
-      const g: Group = groups.get(key) ?? { key, role, material: mat, resolution: mat ? 'ok' : 'missing', candidates: [], colorGroup: null, need: { kind: 'glass', areaM2: ZERO, panes: 0 } as GlassNeed, openings: new Map(), trace: [] };
+      let mat = materialId ? cat.materials.find((m) => m.id === materialId && !m.archived) ?? null : null;
+      let res: ReturnType<typeof resolveRole> | null = null;
+      if (!materialId) {
+        // No glass chosen on the opening: use the item linked to (or the only item tagged with) this role.
+        res = resolveRole(cat, role, line.systemId, null);
+        if (res.kind === 'ok') {
+          mat = res.material;
+          key = `${key.replace(/:missing.*$/, '')}:${mat.id}`;
+        } else key = `${key}:${res.kind}`;
+      }
+      const g: Group = groups.get(key) ?? { key, role, material: mat, resolution: mat ? 'ok' : res?.kind === 'ambiguous' ? 'ambiguous' : 'missing', candidates: res?.kind === 'ambiguous' ? res.candidates.map((m) => m.nameAr) : [], colorGroup: null, need: { kind: 'glass', areaM2: ZERO, panes: 0 } as GlassNeed, openings: new Map(), trace: [] };
       const need = g.need as GlassNeed;
       need.areaM2 = need.areaM2.plus(layerArea);
       need.panes += nPanes;

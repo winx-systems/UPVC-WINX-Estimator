@@ -7,12 +7,13 @@ import { desktopBridge, type BackupInfo } from '../../data/storage';
 import type { CompanyProfile } from '../../data/records';
 import { configureOcr } from '../../importer/ocr';
 import { ocrConfigFor } from '../ocrSetup';
+import { QuickSetupCard } from '../QuickSetup';
 
-type Tab = 'company' | 'backup' | 'general';
+type Tab = 'quick' | 'company' | 'backup' | 'general';
 
 export function SettingsPage({ tab }: { tab?: string }) {
   const { t } = useApp();
-  const [cur, setCur] = useState<Tab>((tab as Tab) || 'company');
+  const [cur, setCur] = useState<Tab>((tab as Tab) || 'quick');
   return (
     <>
       <TopBar title={t('الإعدادات والنسخ الاحتياطي', 'Settings & backup')} />
@@ -21,11 +22,13 @@ export function SettingsPage({ tab }: { tab?: string }) {
           value={cur}
           onChange={setCur}
           tabs={[
+            { id: 'quick', label: t('تجهيز سريع', 'Quick setup') },
             { id: 'company', label: t('بيانات الشركة وعرض السعر', 'Company & quote') },
             { id: 'backup', label: t('النسخ الاحتياطي والاسترجاع', 'Backup & restore') },
             { id: 'general', label: t('عام', 'General') },
           ]}
         />
+        {cur === 'quick' && <QuickSetupCard />}
         {cur === 'company' && <CompanyTab />}
         {cur === 'backup' && <BackupTab />}
         {cur === 'general' && <GeneralTab />}
