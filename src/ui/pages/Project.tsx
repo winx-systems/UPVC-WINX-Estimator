@@ -3,6 +3,7 @@ import { useApp, errorText } from '../app';
 import { TopBar } from '../Shell';
 import { Badge, Combo, Field, GateBadge, Money, NumInput, Select, Tabs, TextInput, saveBytes } from '../components';
 import { OpeningSvg } from '../OpeningSvg';
+import { RoleItemPicker } from '../RoleItemPicker';
 import { createQuote, estimateProject, newLine, saveEstimate, saveProject } from '../../services/estimates';
 import { exportEstimateXlsx } from '../../services/exports';
 import { pickRecipe } from '../../domain/catalog';
@@ -629,6 +630,11 @@ function ResultsTab({ p, r, asOf, setAsOf }: { p: Project; r: EstimateResult; as
                     {l.code && <span className="num small muted">{l.code} </span>}
                     {lang === 'ar' ? l.nameAr : l.nameEn || l.nameAr}
                     <div className="small muted">{l.openings.map((o) => `${o.code}×${o.qty}`).join('، ')}</div>
+                    {(l.status === 'ambiguous' || l.status === 'missing_material') && l.role && (
+                      <div className="no-print" style={{ marginTop: 4 }}>
+                        <RoleItemPicker compact role={l.role} colorGroup={l.colorGroup} systemIds={[...new Set(r.openings.filter((o) => l.openings.some((x) => x.code === o.code)).map((o) => o.systemId).filter((x): x is string => !!x))]} />
+                      </div>
+                    )}
                   </td>
                   <td className="small">{l.colorGroup ? colors.get(l.colorGroup) ?? l.colorGroup : '—'}</td>
                   <td className="num small">
