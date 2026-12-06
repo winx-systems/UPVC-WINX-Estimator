@@ -7,7 +7,7 @@ _Last updated: 2026-12-06_
 | Check | Result |
 |---|---|
 | `npm run typecheck` | clean |
-| `npm test` | 70 tests in 6 suites pass |
+| `npm test` | 78 tests in 8 suites pass |
 | `scripts/smoke-beta.mjs` (headless Chromium, `file://`) | passes: all pages render RTL; the real KRAFT PDF parses **in the browser** (90 review rows); quick estimate; backup downloads as SQLite; data survives reload |
 | `scripts/smoke-desktop.mjs` (Electron under xvfb) | passes: UI served from `app://winx`; `winx.sqlite` + backup files written to the data folder; **offline OCR** reads a sample price-table image (3 rows) |
 | `electron-builder --win dir` (from Linux) | builds `WINX Estimator Pro.exe` (runtime node_modules excluded; OCR engine LSTM-only). The NSIS step needs Wine on Linux, so the installer is built by the Windows CI job. |
@@ -27,6 +27,12 @@ _Last updated: 2026-12-06_
 ## Done
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md): slices 1–9 are complete.
+
+## Quick setup (fast provisional pricing)
+
+Verified with the three real price lists (`tests/quickSetup.real.test.ts`): after the quick setup plus a glass price
+per m², a quick 100 m² estimate is complete and PROVISIONAL for KOMPEN and KRAFT LINE, sliding and casement, with
+single glass or ready-made double glass. The list below is what replaces the approximations for exact results.
 
 ## What an owner must supply before estimates are complete
 

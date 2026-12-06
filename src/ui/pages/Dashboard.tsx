@@ -4,11 +4,12 @@ import { TopBar } from '../Shell';
 import { GateBadge, Badge } from '../components';
 import { brandReadiness } from '../../services/catalog';
 import { batchSummary } from '../../services/imports';
-import { newProject } from '../../services/estimates';
+import { lineDefaultsFor, newLine, newProject, saveProject } from '../../services/estimates';
+import { QuickSetupCard } from '../QuickSetup';
 import { BRAND } from '../../brand';
 
 export function Dashboard() {
-  const { db, rev, t, go, lang } = useApp();
+  const { db, rev, t, go, lang, settings } = useApp();
   const data = useMemo(() => {
     const projects = db.projects.list({}, 'updated_at DESC').filter((p) => !p.isTestOnly).slice(0, 6);
     const lastEst = new Map(db.estimates.list().map((e) => [e.projectId, e]));
@@ -19,6 +20,11 @@ export function Dashboard() {
 
   const startEstimate = () => {
     const p = newProject(db, { name: t('مقايسة جديدة', 'New estimate'), mode: 'QUICK_AREA', quick: { requestedAreaM2: '', averageWidthMm: 1500, averageHeightMm: 2000, rounding: 'CEILING' } as never });
+    if (settings.quickSetupAppliedAt) {
+      // after the quick setup a new estimate starts with one opening type, so sales only enter the area
+      const sys = db.systems.list().find((s) => s.family === 'sliding');
+      saveProject(db, { ...p, lines: [newLine(p, { ...lineDefaultsFor(db), systemId: sys?.id ?? null, ...({ sharePct: '100' } as object) })] });
+    }
     go({ page: 'project', id: p.id });
   };
   const levelTone = { empty: 'neutral', prices_only: 'warn', estimate_ready: 'teal', verified: 'ok' } as const;
@@ -54,6 +60,8 @@ export function Dashboard() {
             <span className="muted small">{t('ابحث عن صنف وعدّل سعره، أو زوّد الأسعار بنسبة لمجموعة أصناف.', 'Edit a price or bulk-update by percentage.')}</span>
           </button>
         </div>
+
+        {!settings.quickSetupAppliedAt && <QuickSetupCard />}
 
         <div className="grid g4">
           <div className="kpi">

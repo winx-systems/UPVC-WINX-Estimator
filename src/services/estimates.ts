@@ -85,6 +85,12 @@ export function newLine(p: Project, over: Partial<OpeningLine> = {}): OpeningLin
   };
 }
 
+/** Defaults for a new opening chosen by the owner (quick setup); empty when none were set. */
+export function lineDefaultsFor(db: WinxDb): Partial<OpeningLine> {
+  const d = db.appSettings?.lineDefaults;
+  return d ? structuredClone(d) : {};
+}
+
 export function estimateProject(db: WinxDb, p: Project, asOf = today()): EstimateResult {
   return runEstimate(p, db.catalogSnapshot(), { asOf, now: nowIso() });
 }

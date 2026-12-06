@@ -77,3 +77,15 @@ user's imports.
 ### D14. Supplier PDFs stay in the private repository
 They are original reference files (the user asked to preserve them) and drive the real-document accuracy tests.
 They are never bundled into a build (verified: no supplier price appears in `dist-beta/index.html`).
+
+### D15. Quick setup for sales users
+Sales staff need a price from an area and a system, without technical data. Rather than shipping defaults (which
+would be invented data), the owner runs one explicit action that previews and then applies approximate values and
+default item choices (`src/services/quickSetup.ts`, values in `src/domain/quickDefaults.ts`). It only fills gaps,
+tags every approximation as `ESTIMATE_ASSUMPTION`, and keeps the gate at PROVISIONAL, which matches the AGENTS rule
+that suggested values are applied only by an explicit owner action. Supporting engine rules: a project setting
+`useSuggestedRecipeValues` lets empty recipe values fall back to the suggested hint; an opening with no glass item
+chosen resolves the glass role like any other role (link or single tagged item); an item priced per piece but
+counted in metres is costed with its piece length (`stockLengthMm`). No schema change: the new fields live in JSON
+settings and in the material's `attrs`.
+
